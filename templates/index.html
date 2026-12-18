@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Главная — Рыболовный магазин{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Учёт склада и продаж</h1>
+  <p class="lead">Каталог товаров и остатки, поставки от поставщиков, чеки кассы и интернет-заказы, клиенты с накопительной скидкой — всё в одной базе PostgreSQL.</p>
+  <div class="stats">
+    <a href="{{ url_for('list_rows', name='products') }}"><b>{{ counts['products'] }}</b><span>товаров</span></a>
+    <a href="{{ url_for('list_rows', name='clients') }}"><b>{{ counts['clients'] }}</b><span>клиентов</span></a>
+    <a href="{{ url_for('list_rows', name='orders') }}"><b>{{ counts['orders'] }}</b><span>чеков и заказов</span></a>
+    <a href="{{ url_for('list_rows', name='supplies') }}"><b>{{ counts['supplies'] }}</b><span>поставок</span></a>
+    <a href="{{ url_for('list_rows', name='employees') }}"><b>{{ counts['employees'] }}</b><span>сотрудников</span></a>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Нужно заказать у поставщика</h2>
+    {% if alerts %}
+    <table class="data compact">
+      <thead><tr><th>Товар</th><th class="num">Остаток</th><th class="num">Минимум</th></tr></thead>
+      <tbody>
+      {% for p in alerts %}
+      <tr>
+        <td><a href="{{ url_for('edit_row', name='products', row_id=p['id']) }}">{{ p['name'] }}</a><div class="muted small">{{ p['article'] }}</div></td>
+        <td class="num"><span class="badge b-cancel">{{ p['stock_qty'] | show }} {{ p['unit'] }}</span></td>
+        <td class="num">{{ p['min_stock'] | show }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Все остатки выше минимальных.</p>
+    {% endif %}
+    <a class="more" href="{{ url_for('list_rows', name='stock_notifications') }}">Все уведомления →</a>
+  </section>
+
+  <section class="card">
+    <h2>Последние чеки</h2>
+    <table class="data compact">
+      <thead><tr><th>Чек</th><th>Статус</th><th class="num">Сумма, ₽</th></tr></thead>
+      <tbody>
+      {% for o in recent %}
+      <tr>
+        <td><a href="{{ url_for('edit_row', name='orders', row_id=o['id']) }}">{{ o['receipt_number'] }}</a>
+            <div class="muted small">{{ o['created_at'] | show }} · {{ o['kind'] }}</div></td>
+        <td><span class="badge b-{{ o['status'] | status_class }}">{{ o['status'] }}</span></td>
+        <td class="num">{{ o['total_sum'] | show('money') }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <a class="more" href="{{ url_for('list_rows', name='orders') }}">Все чеки →</a>
+  </section>
+</div>
+
+{% for group, names in GROUPS %}
+<h2 class="group">{{ group }}</h2>
+<div class="tiles">
+  {% for n in names %}
+  <a class="tile" href="{{ url_for('list_rows', name=n) }}">
+    <span class="tile-count">{{ counts[n] }}</span>
+    <strong>{{ TABLES[n].title }}</strong>
+    <small>{{ TABLES[n].about }}</small>
+  </a>
+  {% endfor %}
+</div>
+{% endfor %}
+<h2 class="group">Отчёты</h2>
+<div class="tiles">
+  <a class="tile" href="{{ url_for('settlements') }}">
+    <span class="tile-count">₽</span>
+    <strong>Взаиморасчёты с поставщиками</strong>
+    <small>Сколько поставлено, оплачено и осталось заплатить — по договорам и поставкам.</small>
+  </a>
+</div>
+{% endblock %}

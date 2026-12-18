@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Чек {{ head['receipt_number'] }}{% endblock %}
+{% block content %}
+<div class="page-head noprint">
+  <div>
+    <h1>Печатная форма чека</h1>
+    <p class="lead">Документ собирается из таблиц базы: точка, касса, смена, клиент, чек и его строки.</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn" href="{{ url_for('edit_row', name='orders', row_id=head['id']) }}">← К чеку</a>
+    <button class="btn primary" type="button" onclick="window.print()">Печать</button>
+  </div>
+</div>
+
+<article class="receipt">
+  <header>
+    <h2>{{ head['store_name'] }}</h2>
+    <p>{{ head['address'] }}</p>
+    <p>ИНН {{ head['inn'] }} · ККТ № {{ head['kkt_number'] }} · {{ head['zone'] }}</p>
+    <p class="doc-title">{{ 'ЧЕК ВОЗВРАТА' if head['kind'] == 'возврат' else 'КАССОВЫЙ ЧЕК / ТОВАРНАЯ НАКЛАДНАЯ' }} № {{ head['receipt_number'] }}</p>
+    <p>{{ head['created_at'] | show }} · канал: {{ head['channel'] }}{{ ' · предзаказ' if head['is_preorder'] }}</p>
+    {% if head['source_number'] %}<p>Возврат по чеку № {{ head['source_number'] }}</p>{% endif %}
+  </header>
+
+  <section class="buyer">
+    {% if head['buyer'] %}
+    <p><span>Покупатель</span> {{ head['buyer'] }}</p>
+    <p><span>Дисконтная карта</span> {{ head['card_number'] | show }}</p>
+    {% if head['card_number'] %}
+    <p><span>Накоплено покупок</span> {{ head['purchases_total'] | show('money') }} ₽ · уровень «{{ head['level_name'] | show }}», скидка по карте {{ head['card_discount_percent'] | show }} %</p>
+    {% endif %}
+    {% else %}
+    <p><span>Покупатель</span> без регистрации</p>
+    {% endif %}
+  </section>
+
+  <table class="lines">
+    <thead>
+      <tr><th>№</th><th>Артикул, наименование</th><th class="num">Кол-во</th><th>Ед.</th><th class="num">Цена, ₽</th><th class="num">Скидка, %</th><th class="num">Сумма, ₽</th></tr>
+    </thead>
+    <tbody>
+    {% for line in lines %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ line['article'] }} · {{ line['name'] }}</td>
+        <td class="num">{{ line['quantity'] | show }}</td>
+        <td>{{ line['unit'] }}</td>
+        <td class="num">{{ line['unit_price'] | show('money') }}</td>
+        <td class="num">{{ line['discount_percent'] | show }}</td>
+        <td class="num">{{ line['total'] | show('money') }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="empty">В чеке нет строк.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <footer>
+    <dl>
+      <div><dt>Сумма без скидки</dt><dd>{{ head['gross_sum'] | show('money') }} ₽</dd></div>
+      <div><dt>Скидка</dt><dd>{{ head['discount_sum'] | show('money') }} ₽</dd></div>
+      <div class="total"><dt>{{ 'К возврату' if head['kind'] == 'возврат' else 'К оплате' }}</dt><dd>{{ head['total_sum'] | show('money') }} ₽</dd></div>
+      <div><dt>В том числе НДС</dt><dd>{{ head['vat_sum'] | show('money') }} ₽</dd></div>
+      <div><dt>Тип оплаты</dt><dd>{{ head['payment_type'] | show }}</dd></div>
+      <div><dt>Статус</dt><dd>{{ head['status'] }}</dd></div>
+    </dl>
+    <p class="sign">Продавец: {{ head['cashier'] }} ______________</p>
+  </footer>
+</article>
+{% endblock %}

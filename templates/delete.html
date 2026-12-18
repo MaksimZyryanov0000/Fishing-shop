@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Удаление — {{ table.title }}{% endblock %}
+{% block content %}
+<nav class="crumbs">
+  <a href="{{ url_for('index') }}">Главная</a><span>/</span>
+  <a href="{{ url_for('list_rows', name=table.name) }}">{{ table.title }}</a><span>/</span>
+  Удаление записи № {{ row_id }}
+</nav>
+<h1>Удаление записи</h1>
+
+{% if error %}
+<div class="error" role="alert">
+  <strong>Удаление отклонено базой данных — запись осталась на месте.</strong>
+  <p>{{ error[0] }}</p>
+  <details><summary>Технические подробности</summary><code>{{ error[1] }}</code></details>
+</div>
+{% endif %}
+
+<div class="card confirm">
+  <p>Удалить запись <b>«{{ label }}»</b> из раздела «{{ table.title }}»?</p>
+  <p class="muted">Действие нельзя отменить.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn danger" type="submit">Да, удалить</button>
+    <a class="btn ghost" href="{{ back_url }}">Отмена</a>
+  </form>
+</div>
+{% endblock %}

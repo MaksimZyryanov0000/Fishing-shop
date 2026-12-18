@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "macros.html" import head_cells, body_cells %}
+{% block title %}{{ table.title }} — Рыболовный магазин{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ table.title }}</h1>
+    <p class="lead">{{ table.about }}</p>
+  </div>
+  <a class="btn primary" href="{{ url_for('new_row', name=table.name) }}">+ Добавить</a>
+</div>
+
+<form class="search" method="get" action="{{ url_for('list_rows', name=table.name) }}">
+  <input type="search" name="q" value="{{ search }}" placeholder="Поиск по всем столбцам таблицы" aria-label="Поиск">
+  <button class="btn" type="submit">Найти</button>
+  {% if search %}<a class="btn ghost" href="{{ url_for('list_rows', name=table.name) }}">Сбросить</a>{% endif %}
+  <span class="count">{{ 'Найдено' if search else 'Записей' }}: {{ rows | length }}</span>
+</form>
+
+<div class="table-wrap">
+  <table class="data">
+    <thead><tr>{{ head_cells(table) }}</tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+      {{ body_cells(table, row) }}
+      <td class="actions">
+        {% if table.name == 'orders' %}<a href="{{ url_for('receipt', row_id=row['id']) }}">Чек</a>{% endif %}
+        <a href="{{ url_for('edit_row', name=table.name, row_id=row['id']) }}">Изменить</a>
+        <a class="danger" href="{{ url_for('delete_row', name=table.name, row_id=row['id']) }}">Удалить</a>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="99" class="empty">{{ 'Ничего не найдено.' if search else 'В таблице пока нет записей.' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

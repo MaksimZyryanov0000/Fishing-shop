@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Рыболовный магазин{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set current = (request.view_args or {}).get('name') %}
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="{{ url_for('index') }}">
+      <svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+        <ellipse cx="14" cy="16" rx="11" ry="7" fill="#f08c00"/>
+        <path d="M24 16l7-7v14z" fill="#f08c00"/>
+        <circle cx="8" cy="14" r="1.6" fill="#093f45"/>
+      </svg>
+      <span class="brand-name">Рыболовный магазин</span>
+      <span class="brand-sub">учёт склада и продаж</span>
+    </a>
+  </div>
+</header>
+<div class="layout">
+  <nav class="side" aria-label="Разделы">
+    <a class="side-home {{ 'active' if request.endpoint == 'index' }}" href="{{ url_for('index') }}">Главная</a>
+    {% for group, names in GROUPS %}
+    <h2>{{ group }}</h2>
+    <ul>
+      {% for n in names %}
+      <li><a class="{{ 'active' if current == n }}" href="{{ url_for('list_rows', name=n) }}">{{ TABLES[n].title }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+    <h2>Отчёты</h2>
+    <ul>
+      <li><a class="{{ 'active' if request.endpoint == 'settlements' }}" href="{{ url_for('settlements') }}">Взаиморасчёты с поставщиками</a></li>
+    </ul>
+  </nav>
+  <main>
+    {% for message in get_flashed_messages() %}
+    <div class="flash" role="status">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

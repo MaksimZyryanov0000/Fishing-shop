@@ -1,0 +1,29 @@
+{% macro cell(row, f) -%}
+  {%- if f.type == 'fk' -%}{{ row[f.name ~ '__label'] | show }}
+  {%- elif f.masked -%}{{ row[f.name] | mask }}
+  {%- elif f.name == 'status' -%}<span class="badge b-{{ row[f.name] | status_class }}">{{ row[f.name] }}</span>
+  {%- elif f.type == 'bool' -%}<span class="flag {{ 'yes' if row[f.name] else 'no' }}">{{ row[f.name] | show }}</span>
+  {%- else -%}{{ row[f.name] | show(f.type) }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro head_cells(table, skip='') -%}
+  <th class="num">ID</th>
+  {%- for f in table.fields if f.in_list and f.name != skip %}
+  <th class="{{ 'num' if f.type in ('number', 'money') }}">{{ f.label }}</th>
+  {%- endfor %}
+  {%- for label, sql, kind in table.extra %}
+  <th class="{{ 'num' if kind in ('number', 'money') }}">{{ label }}</th>
+  {%- endfor %}
+  <th></th>
+{%- endmacro %}
+
+{% macro body_cells(table, row, skip='') -%}
+  <td class="num muted">{{ row['id'] }}</td>
+  {%- for f in table.fields if f.in_list and f.name != skip %}
+  <td class="{{ 'num' if f.type in ('number', 'money') }}{{ ' nowrap' if f.nowrap or f.type in ('date', 'datetime') }}">{{ cell(row, f) }}</td>
+  {%- endfor %}
+  {%- for label, sql, kind in table.extra %}
+  <td class="{{ 'num' if kind in ('number', 'money') }}">{{ row['extra' ~ loop.index0] | show(kind) }}</td>
+  {%- endfor %}
+{%- endmacro %}

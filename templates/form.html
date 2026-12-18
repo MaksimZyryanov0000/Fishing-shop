@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "macros.html" import head_cells, body_cells %}
+{% block title %}{{ ('Изменение — ' ~ table.title) if row_id else table.add_title }} — Рыболовный магазин{% endblock %}
+{% block content %}
+<nav class="crumbs">
+  <a href="{{ url_for('index') }}">Главная</a><span>/</span>
+  <a href="{{ url_for('list_rows', name=table.name) }}">{{ table.title }}</a><span>/</span>
+  {{ label if row_id else 'Новая запись' }}
+</nav>
+
+<div class="page-head">
+  <div>
+    <h1>{{ ('Изменение: ' ~ label) if row_id else table.add_title }}</h1>
+    <p class="lead">{{ table.about }}</p>
+  </div>
+  {% if row_id and table.name == 'orders' %}
+  <a class="btn" href="{{ url_for('receipt', row_id=row_id) }}">Печатная форма чека</a>
+  {% endif %}
+</div>
+
+{% if error %}
+<div class="error" role="alert">
+  <strong>База данных отклонила запись — данные не сохранены.</strong>
+  <p>{{ error[0] }}</p>
+  <details><summary>Технические подробности</summary><code>{{ error[1] }}</code></details>
+</div>
+{% endif %}
+
+{% if summary %}
+<div class="summary">
+  <div><span>Сумма без скидки</span><b>{{ summary['gross_sum'] | show('money') }} ₽</b></div>
+  <div><span>Скидка</span><b>{{ summary['discount_sum'] | show('money') }} ₽</b></div>
+  <div class="total"><span>К оплате</span><b>{{ summary['total_sum'] | show('money') }} ₽</b></div>
+  <div><span>В том числе НДС</span><b>{{ summary['vat_sum'] | show('money') }} ₽</b></div>
+</div>
+{% endif %}
+
+<form method="post" class="form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for f in table.fields %}
+  {% set value = values[f.name] %}
+  <div class="field {{ 'wide' if f.type == 'textarea' }}">
+    <label for="f-{{ f.name }}">{{ f.label }}{% if f.required %}<span class="req" title="Обязательное поле">*</span>{% endif %}</label>
+    {% if f.type == 'fk' %}
+    <select id="f-{{ f.name }}" name="{{ f.name }}">
+      <option value="">{{ '— выберите —' if f.required else '— не выбрано —' }}</option>
+      {% for option in options[f.name] %}
+      <option value="{{ option['id'] }}" {{ 'selected' if value | string == option['id'] | string }}>{{ option['label'] }}</option>
+      {% endfor %}
+    </select>
+    {% elif f.type == 'choice' %}
+    <select id="f-{{ f.name }}" name="{{ f.name }}">
+      <option value="">{{ '— выберите —' if f.required else '— не выбрано —' }}</option>
+      {% for choice in f.choices %}
+      <option value="{{ choice }}" {{ 'selected' if value | string == choice | string }}>{{ choice }}</option>
+      {% endfor %}
+    </select>
+    {% elif f.type == 'bool' %}
+    <label class="check"><input type="checkbox" id="f-{{ f.name }}" name="{{ f.name }}" value="1" {{ 'checked' if value }}> <span>Да</span></label>
+    {% elif f.type == 'textarea' %}
+    <textarea id="f-{{ f.name }}" name="{{ f.name }}" rows="3">{{ value }}</textarea>
+    {% elif f.type == 'date' %}
+    <input type="date" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ value }}">
+    {% elif f.type == 'datetime' %}
+    <input type="datetime-local" step="1" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ value }}">
+    {% elif f.type in ('number', 'money') %}
+    <input type="text" inputmode="decimal" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ value }}">
+    {% else %}
+    <input type="text" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ value }}" autocomplete="off">
+    {% endif %}
+    {% if f.hint %}<small class="hint">{{ f.hint }}</small>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="actions">
+    <button class="btn primary" type="submit">Сохранить</button>
+    <a class="btn ghost" href="{{ cancel_url }}">Отмена</a>
+    {% if row_id %}
+    <a class="btn danger-outline right" href="{{ url_for('delete_row', name=table.name, row_id=row_id) }}{{ '?from_parent=1' if request.args.get('from_parent') }}">Удалить запись…</a>
+    {% endif %}
+  </div>
+</form>
+
+{% for block in blocks %}
+<section class="lines">
+  <div class="page-head small">
+    <h2>{{ block.table.title }}</h2>
+    <a class="btn primary" href="{{ url_for('new_row', name=block.table.name) }}?{{ block.key }}={{ row_id }}&amp;from_parent=1">+ Добавить строку</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr>{{ head_cells(block.table, block.key) }}</tr></thead>
+      <tbody>
+      {% for line in block.rows %}
+      <tr>
+        {{ body_cells(block.table, line, block.key) }}
+        <td class="actions">
+          <a href="{{ url_for('edit_row', name=block.table.name, row_id=line['id']) }}?from_parent=1">Изменить</a>
+          <a class="danger" href="{{ url_for('delete_row', name=block.table.name, row_id=line['id']) }}?from_parent=1">Удалить</a>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="99" class="empty">Строк пока нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

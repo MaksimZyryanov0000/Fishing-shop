@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Взаиморасчёты с поставщиками — Рыболовный магазин{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Взаиморасчёты с поставщиками</h1>
+    <p class="lead">Считаются по базе: «поставлено» — стоимость принятых поставок, «оплачено» — сумма оплат по поставкам договора. Сальдо больше нуля — мы должны поставщику, меньше нуля — внесён аванс.</p>
+  </div>
+</div>
+
+<div class="summary">
+  <div><span>Поставлено (принято)</span><b>{{ totals['delivered_sum'] | show('money') }} ₽</b></div>
+  <div><span>Оплачено</span><b>{{ totals['paid_sum'] | show('money') }} ₽</b></div>
+  <div class="total"><span>Сальдо</span><b>{{ totals['balance_sum'] | show('money') }} ₽</b></div>
+</div>
+
+<section class="lines">
+  <div class="page-head small"><h2>По договорам</h2></div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr>
+        <th>Поставщик</th><th>Договор</th><th>Срок действия</th>
+        <th class="num">Поставлено, ₽</th><th class="num">Оплачено, ₽</th><th class="num">Сальдо, ₽</th>
+      </tr></thead>
+      <tbody>
+      {% for c in contracts %}
+      <tr>
+        <td>{{ c['supplier'] }}</td>
+        <td class="nowrap"><a href="{{ url_for('edit_row', name='contracts', row_id=c['id']) }}">{{ c['number'] }}</a></td>
+        <td class="nowrap">с {{ c['signed_on'] | show }}{{ ' до ' ~ (c['valid_until'] | show) if c['valid_until'] else ', бессрочно' }}</td>
+        <td class="num">{{ c['delivered_sum'] | show('money') }}</td>
+        <td class="num">{{ c['paid_sum'] | show('money') }}</td>
+        <td class="num"><b>{{ c['balance_sum'] | show('money') }}</b></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">Договоров пока нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="lines">
+  <div class="page-head small"><h2>По поставкам</h2></div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr>
+        <th>Поставщик</th><th>Договор</th><th>Накладная</th><th>Дата</th><th>Статус</th>
+        <th class="num">Стоимость, ₽</th><th class="num">Оплачено, ₽</th><th class="num">Осталось, ₽</th>
+      </tr></thead>
+      <tbody>
+      {% for s in supplies %}
+      <tr>
+        <td>{{ s['supplier'] }}</td>
+        <td class="nowrap">{{ s['contract'] }}</td>
+        <td class="nowrap"><a href="{{ url_for('edit_row', name='supplies', row_id=s['supply_id']) }}">{{ s['invoice_number'] }}</a></td>
+        <td class="nowrap">{{ s['received_on'] | show }}</td>
+        <td><span class="badge b-{{ s['status'] | status_class }}">{{ s['status'] }}</span></td>
+        <td class="num">{{ s['supply_sum'] | show('money') }}</td>
+        <td class="num">{{ s['paid_sum'] | show('money') }}</td>
+        <td class="num">{{ s['left_sum'] | show('money') }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="empty">Поставок пока нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">Оплату вносят на странице поставки или в разделе «Оплаты поставщикам».</p>
+</section>
+{% endblock %}
